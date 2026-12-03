@@ -1738,6 +1738,21 @@ func TestParenQueries(t *testing.T) {
 	assert(t, Get(json, "friends.#(a>40)#|#").Int() == 0)
 }
 
+func TestQueryBoolComparisons(t *testing.T) {
+	json := `[{"flag":true},{"flag":false}]`
+	// Boolean comparison operators must behave like the other types:
+	// true is greater than false, so the inclusive bounds match both.
+	assert(t, Get(json, `#(flag<=true)#`).Raw == `[{"flag":true},{"flag":false}]`)
+	assert(t, Get(json, `#(flag>=false)#`).Raw == `[{"flag":true},{"flag":false}]`)
+	// The exclusive bounds and the already-working inclusive bounds stay put.
+	assert(t, Get(json, `#(flag>=true)#`).Raw == `[{"flag":true}]`)
+	assert(t, Get(json, `#(flag<=false)#`).Raw == `[{"flag":false}]`)
+	assert(t, Get(json, `#(flag<true)#`).Raw == `[{"flag":false}]`)
+	assert(t, Get(json, `#(flag>true)#`).Raw == `[]`)
+	assert(t, Get(json, `#(flag==true)#`).Raw == `[{"flag":true}]`)
+	assert(t, Get(json, `#(flag==false)#`).Raw == `[{"flag":false}]`)
+}
+
 func TestSubSelectors(t *testing.T) {
 	json := `{
 		"info": {
